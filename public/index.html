@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Browser Analytics Explorer</title>
+  <script src="/js/chart/chart.umd.js"></script>
+  <style>
+    body { 
+      font-family: system-ui, -apple-system, sans-serif; 
+      margin: 2rem; 
+      background: #f8fafc; 
+      color: #0f172a;
+    }
+
+    .analytics-dashboard { 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      background: white; 
+      padding: 2rem; 
+      border-radius: 12px; 
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); 
+    }
+    
+    .analytics-dashboard__title {
+      margin-top: 0;
+      margin-bottom: 1.5rem;
+    }
+
+    .analytics-dashboard__status { 
+      font-weight: 600; 
+      margin-bottom: 1rem;
+    }
+    .analytics-dashboard__status--info { color: #475569; }
+    .analytics-dashboard__status--error { color: #dc2626; }
+
+    .analytics-dashboard__charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .analytics-dashboard__chart-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 1.5rem;
+      border-radius: 8px;
+    }
+
+    .analytics-dashboard__chart-title {
+      margin-top: 0;
+      margin-bottom: 1rem;
+      color: #334155;
+      font-size: 1.1rem;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 0.5rem;
+    }
+
+    .analytics-dashboard__canvas-container { 
+      position: relative; 
+      height: 400px; 
+      width: 100%; 
+    }
+
+    .analytics-controls { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); 
+      gap: 1rem; 
+      margin-bottom: 2rem; 
+      padding: 1rem; 
+      background: #f1f5f9; 
+      border-radius: 8px;
+    }
+    
+    .analytics-controls__field {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .analytics-controls__field--actions {
+      justify-content: flex-end;
+    }
+
+    .analytics-controls__label { 
+      display: block; 
+      font-size: 0.85rem; 
+      font-weight: 600; 
+      margin-bottom: 0.4rem; 
+    }
+
+    .analytics-controls__input { 
+      width: 100%; 
+      padding: 0.5rem; 
+      border: 1px solid #cbd5e1; 
+      border-radius: 6px; 
+      font-size: 0.95rem; 
+      box-sizing: border-box;
+      background-color: white;
+    }
+
+    .analytics-controls__button { 
+      width: 100%; 
+      padding: 0.5rem; 
+      border-radius: 6px; 
+      font-size: 0.95rem; 
+      box-sizing: border-box;
+      background: #2563eb; 
+      color: white; 
+      font-weight: bold; 
+      cursor: pointer; 
+      border: none; 
+      transition: background 0.2s;
+    }
+    .analytics-controls__button:hover { 
+      background: #1d4ed8; 
+    }
+  </style>
+</head>
+<body>
+
+<div class="analytics-dashboard">
+  <h2 class="analytics-dashboard__title">Browser Analytics Explorer</h2>
+  <form class="analytics-controls" id="controlsForm">
+    <div class="analytics-controls__field">
+      <label class="analytics-controls__label" for="groupBy">Group by:</label>
+      <select class="analytics-controls__input" id="groupBy">
+        <option value="browser_name">Browser Name</option>
+        <option value="os">Operating System</option>
+        <option value="source_file">Source CSV File</option>
+        <option value="browser_version">Browser Version</option>
+        <option value="os_version">OS Version</option>
+        <option value="device">Device Type</option>
+        <option value="month">Month</option>
+        <option value="day">Day of Month</option>
+      </select>
+    </div>
+
+    <div class="analytics-controls__field">
+      <label class="analytics-controls__label" for="filterFile">Filter by file:</label>
+      <select class="analytics-controls__input" id="filterFile">
+        <option value="ALL">All loaded files</option>
+      </select>
+    </div>
+
+    <div class="analytics-controls__field">
+      <label class="analytics-controls__label" for="filterOs">Filter by OS:</label>
+      <select class="analytics-controls__input" id="filterOs">
+        <option value="ALL">All OS</option>
+      </select>
+    </div>
+
+    <div class="analytics-controls__field">
+      <label class="analytics-controls__label" for="filterBrowser">Filter by browser:</label>
+      <select class="analytics-controls__input" id="filterBrowser">
+        <option value="ALL">All browsers</option>
+      </select>
+    </div>
+
+    <div class="analytics-controls__field">
+      <label class="analytics-controls__label" for="startDate">Start date:</label>
+      <input type="date" class="analytics-controls__input" id="startDate">
+    </div>
+
+    <div class="analytics-controls__field">
+      <label class="analytics-controls__label" for="endDate">End date:</label>
+      <input type="date" class="analytics-controls__input" id="endDate">
+    </div>
+
+    <div class="analytics-controls__field analytics-controls__field--actions">
+      <button type="submit" class="analytics-controls__button">Update charts</button>
+    </div>
+  </form>
+
+  <p id="status" class="analytics-dashboard__status analytics-dashboard__status--info"></p>
+  
+  <div class="analytics-dashboard__charts-grid">
+    <div class="analytics-dashboard__chart-card">
+      <h3 class="analytics-dashboard__chart-title">Summary volumes distribution</h3>
+      <div class="analytics-dashboard__canvas-container">
+        <canvas id="analyticsChart"></canvas>
+      </div>
+    </div>
+
+    <div class="analytics-dashboard__chart-card">
+      <h3 class="analytics-dashboard__chart-title">Timeline trend</h3>
+      <div class="analytics-dashboard__canvas-container">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // cache DOM nodes immediately to prevent repeated queries
+  const DOM = {
+    form: document.getElementById('controlsForm'),
+    groupBy: document.getElementById('groupBy'),
+    filterFile: document.getElementById('filterFile'),
+    filterOs: document.getElementById('filterOs'),
+    filterBrowser: document.getElementById('filterBrowser'),
+    startDate: document.getElementById('startDate'),
+    endDate: document.getElementById('endDate'),
+    status: document.getElementById('status'),
+    canvasCtx: document.getElementById('analyticsChart').getContext('2d'),
+    trendCanvasCtx: document.getElementById('trendChart').getContext('2d')
+  };
+
+  let snapshotChartInstance = null;
+  let trendChartInstance = null;
+
+  function setStatus(text, state = 'info') {
+    DOM.status.textContent = text;
+    DOM.status.className = `analytics-dashboard__status analytics-dashboard__status--${state}`;
+  }
+
+  function populateDropdown(element, items, defaultOptionText) {
+    const defaultHtml = `<option value="ALL">${defaultOptionText}</option>`;
+    const itemsHtml = items.map(item => `<option value="${item.replace(/"/g, '&quot;')}">${item}</option>`).join('');
+    element.innerHTML = defaultHtml + itemsHtml;
+  }
+
+  async function init() {
+    try {
+      const response = await fetch('/api/metadata');
+      if (!response.ok) throw new Error('Metadata configuration failed to load.');
+      
+      const meta = await response.json();
+
+      populateDropdown(DOM.filterFile, meta.files, 'All loaded files');
+      populateDropdown(DOM.filterOs, meta.operatingSystems, 'All OS');
+      populateDropdown(DOM.filterBrowser, meta.browsers, 'All browsers');
+
+      if (meta.dateRange?.minDate) {
+        DOM.startDate.value = meta.dateRange.minDate.split('T')[0];
+        DOM.endDate.value = meta.dateRange.maxDate.split('T')[0];
+      }
+
+      runQuery();
+    } catch (error) {
+      setStatus("Failed to connect to backend API.", "error");
+    }
+  }
+
+  async function runQuery() {
+    setStatus("Analyzing...", "info");
+
+    const queryParams = new URLSearchParams({
+      groupBy: DOM.groupBy.value,
+      sourceFile: DOM.filterFile.value,
+      os: DOM.filterOs.value,
+      browser: DOM.filterBrowser.value,
+      startDate: DOM.startDate.value,
+      endDate: DOM.endDate.value
+    });
+    
+    try {
+      const response = await fetch(`/api/analyze?${queryParams}`);
+      const result = await response.json();
+
+      if (!response.ok || result.error) {
+        setStatus(`Server Error: ${result.error || 'Unknown query failure'}`, "error");
+        return;
+      }
+
+      setStatus(`Displaying ${result.totalAnalyzed.toLocaleString()} matching events.`, "info");
+      
+      renderSnapshotChart(result.data, DOM.groupBy.value);
+      renderTrendChart(result.trend);
+
+    } catch (err) {
+      setStatus(`Network Error: ${err.message}`, "error");
+    }
+  }
+
+  function renderSnapshotChart(data, metricLabel) {
+    if (snapshotChartInstance) {
+      snapshotChartInstance.destroy();
+    }
+
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    const chartLabels = data.map(d => {
+      if (!d.label) return 'Unknown';
+      
+      if (metricLabel === 'month') {
+        const monthIndex = parseInt(d.label, 10) - 1;
+        return MONTH_NAMES[monthIndex] || d.label;
+      }
+      
+      return d.label;
+    });
+
+    snapshotChartInstance = new Chart(DOM.canvasCtx, {
+      type: 'bar',
+      data: {
+        labels: chartLabels,
+        datasets: [{
+          label: 'Event Count',
+          data: data.map(d => d.count),
+          backgroundColor: '#3b82f6',
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { 
+          legend: { display: false } 
+        }
+      }
+    });
+  }
+
+  function renderTrendChart(trendData) {
+    if (trendChartInstance) {
+      trendChartInstance.destroy();
+    }
+
+    const totalLines = trendData.datasets.length;
+
+    const formattedDatasets = trendData.datasets.map((dataset, idx) => {
+      const hue = (idx * (360 / Math.max(totalLines, 1))) % 360;
+      const color = `hsl(${hue}, 65%, 50%)`;
+      
+      return {
+        label: dataset.label,
+        data: dataset.data,
+        borderColor: color,
+        backgroundColor: color,
+        borderWidth: totalLines > 12 ? 1.5 : 2.5,
+        tension: 0.12,
+        pointRadius: totalLines > 10 ? 0 : 3,
+        pointHoverRadius: 5
+      };
+    });
+
+    trendChartInstance = new Chart(DOM.trendCanvasCtx, {
+      type: 'line',
+      data: {
+        labels: trendData.labels,
+        datasets: formattedDatasets
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: totalLines <= 25,
+            position: 'top',
+            labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: 'Events Per Day' }
+          },
+          x: {
+            title: { display: true, text: 'Date Timeline' }
+          }
+        }
+      }
+    });
+  }
+
+  DOM.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runQuery();
+  });
+
+  init();
+</script>
+</body>
+</html>

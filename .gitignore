@@ -1,0 +1,13 @@
+# Dependency directories
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.local
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# data files
+raw-data/*
